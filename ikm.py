@@ -1,6 +1,7 @@
 # Написать приложение, которое по заданному массиву данных строит красно-черное дерево (максимальное количество чисел – 15).
 
-import os                                    
+import os        
+from typing import Callable, Iterable, List, Optional, Tuple                            
 import tkinter as tk                         
 from tkinter import messagebox               
 from tkinter import font as tkfont
@@ -9,6 +10,7 @@ import matplotlib
 matplotlib.use("TkAgg")                       # чтобы matplotlib рисовал внутри окна tkinter
 from matplotlib.figure import Figure          # холст на котором рисуем дерево
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg  # вставляет график в окно tkinter
+from matplotlib.axes import Axes
 
 
 STEP_MS = 2000              
@@ -26,7 +28,8 @@ CANVAS_BG = "#22222c"       # фон области графика
 class Node_RBT:
     """Узел красно-чёрного дерева."""
 
-    def __init__(self, key, color="RED", parent=None):
+    def __init__(self, key: Optional[int], color: str = "RED",
+                 parent: Optional["Node_RBT"] = None) -> None:
         """
         param: key - число; color - "RED"/"BLACK"; parent - родитель.
         return: None; создаёт узел.
@@ -41,7 +44,7 @@ class Node_RBT:
 class RBT:
     """Красно-чёрное дерево с записью кадров анимации."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """
         param: -
         return: None; создаёт пустое дерево со служебным узлом nil
@@ -52,7 +55,7 @@ class RBT:
         self.root = self.nil
         self.frames = []  # кадры анимации
 
-    def snapshot(self):
+    def snapshot(self) -> List[Tuple[int, str, Optional[int]]]:
         """
         param: -
         return: list; список (key, color, parent_key) — снимок дерева для отрисовки.
@@ -66,7 +69,8 @@ class RBT:
         walk(self.root, None)
         return out
 
-    def step(self, text, active=(), action=None):
+    def step(self, text: str, active: Iterable[Node_RBT] = (),
+             action: Optional[Callable[[], None]] = None) -> None:
         """
         param: text - описание шага; active - узлы для подсветки;
                action - функция, выполняемая перед сохранением кадра.
@@ -77,7 +81,7 @@ class RBT:
         active_keys = [n.key for n in active]
         self.frames.append((text, self.snapshot(), active_keys))
 
-    def find_parent(self, key):
+    def find_parent(self, key: int) -> Node_RBT:
         """
         param: key - искомый ключ.
         return: Node_RBT; родитель для вставки или существующий узел с этим ключом.
@@ -90,7 +94,7 @@ class RBT:
             cur = cur.left if key < cur.key else cur.right
         return parent
 
-    def insert(self, key):
+    def insert(self, key: int) -> Optional[Node_RBT] :
         """
         param: key - число для вставки.
         return: Node_RBT; существующий узел, если ключ уже есть,
@@ -114,12 +118,12 @@ class RBT:
         self.fix_insert(node)
 
         is_root = parent is self.nil
-        msg = f"Вставлен узел {key}"
+        msg = f"Был вставлен узел {key}"
         if is_root:
             msg += " (корень)"
         self.step(msg, [node])
 
-    def fix_insert(self, node):
+    def fix_insert(self, node: Node_RBT) -> None:
         """
         param: node - новый узел, нарушивший свойства дерева.
         return: None; восстанавливает свойства дерева,
@@ -175,7 +179,7 @@ class RBT:
             self.step("Корень делаем чёрным", [self.root],
                       action=lambda: setattr(self.root, "color", "BLACK"))
 
-    def rotate_left(self, n):
+    def rotate_left(self, n: Node_RBT) -> None:
         """
         param: n - узел, вокруг которого поворот.
         return: None; делает левый поворот.
@@ -188,7 +192,7 @@ class RBT:
         y.left = n
         n.parent = y
 
-    def rotate_right(self, n):
+    def rotate_right(self, n: Node_RBT) -> None:
         """
         param: n - узел, вокруг которого поворот.
         return: None; делает правый поворот.
@@ -201,7 +205,7 @@ class RBT:
         y.right = n
         n.parent = y
 
-    def _hang(self, old, new, n):
+    def _hang(self, old: Node_RBT, new: Node_RBT, n: Node_RBT) -> None:
         """
         param: old - прежний родитель; new - узел, занимающий место n; n - старый узел.
         return: None; подвешивает new вместо n.
@@ -218,7 +222,7 @@ class RBT:
 class TreeAnimator:
     """Проигрывает кадры анимации на matplotlib-холсте"""
 
-    def __init__(self, tree):
+    def __init__(self, tree: RBT) -> None:
         """
         param: tree - объект RBT.
         return: None; готовит анимацию к использованию.
@@ -231,7 +235,7 @@ class TreeAnimator:
         self.idx = 0           # индекс текущего кадра: какой по счёту шаг анимации показываем прямо сейчас, с 0 
         self.paused = False    # флаг паузы, False - анимация идёт, True - стоит
 
-    def build(self, keys):
+    def build(self, keys: List[int]) -> None:
         """
         param: keys - список чисел.
         return: None; вставляет ключи в дерево и накапливает кадры.
@@ -240,7 +244,7 @@ class TreeAnimator:
             self.tree.insert(k)
         self.tree.step("Готово")
 
-    def play(self, root_win, ax, canvas):
+    def play(self, root_win: tk.Tk, ax: Axes, canvas: FigureCanvasTkAgg) -> None:
         """
         param: root_win - окно tkinter; ax - ось matplotlib; canvas - холст.
         return: None; запускает анимацию с первого кадра.
@@ -251,7 +255,7 @@ class TreeAnimator:
         self.idx, self.paused = 0, False
         self._tick()
 
-    def _tick(self):
+    def _tick(self) -> None:
         """
         param: -
         return: None; рисует текущий кадр и планирует следующий.
@@ -265,7 +269,7 @@ class TreeAnimator:
             self.idx += 1
             self.job_id = self.root_win.after(STEP_MS, self._tick)
 
-    def stop(self):
+    def stop(self) -> None:
         """
         param: -
         return: None; останавливает анимацию.
@@ -275,7 +279,7 @@ class TreeAnimator:
         self.job_id = 0
         self.paused = False
 
-    def pause(self):
+    def pause(self) -> None:
         """
         param: -
         return: None; ставит анимацию на паузу.
@@ -283,7 +287,7 @@ class TreeAnimator:
         self.stop()
         self.paused = True
 
-    def resume(self):
+    def resume(self) -> None:
         """
         param: -
         return: None; продолжает анимацию.
@@ -292,7 +296,7 @@ class TreeAnimator:
         self._tick()
 
     @staticmethod
-    def _draw(ax, text, snap, active):
+    def _draw(ax: Axes, text: str, snap: List[Tuple[int, str, Optional[int]]], active: List[int]) -> None:
         """
         param: ax - ось; text - заголовок шага; snap - снимок дерева;
                active - ключи узлов для подсветки.
@@ -338,7 +342,7 @@ class TreeAnimator:
 class TreeApp:
     """Интерфейс, ввод пользователя, запуск анимации."""
 
-    def __init__(self, root):
+    def __init__(self, root: tk.Tk) -> None:
         """
         param: root - корневое окно tkinter.
         return: None; собирает интерфейс и показывает стартовый экран.
@@ -372,7 +376,7 @@ class TreeApp:
         except tk.TclError:
             pass
 
-        HEADER_FONT = "Arial" if "Arial" in FAMILIES else "Calibri"
+        HEADER_FONT = "Champignon script" if "Champignon script" in FAMILIES else "Calibri"
 
         
         tk.Label(header, text="КрасноЧёрное дерево. Итоговый проект", bg=BG, fg=ACCENT,
@@ -382,7 +386,7 @@ class TreeApp:
         panel = tk.Frame(root, bg=BG, padx=20, pady=15)
         panel.pack(fill=tk.X)
 
-        tk.Label(panel, text="Числа через пробел, максимук 15:",
+        tk.Label(panel, text="Числа через пробел, максимум 15:",
                  bg=BG, fg=TEXT_DIM).pack(anchor="w")
 
         self.entry = tk.Entry(panel, bg=PANEL, fg=TEXT_MAIN,
@@ -394,7 +398,7 @@ class TreeApp:
         btns = tk.Frame(panel, bg=BG)
         btns.pack(pady=8)
 
-        def make_btn(text, cmd):
+        def make_btn(text, cmd) -> tk.Button:
             """
             param: text - надпись; cmd - функция при нажатии.
             return: tk.Button; созданная кнопка.
@@ -423,7 +427,7 @@ class TreeApp:
         self.reset()
 
     @staticmethod
-    def parse_keys(text):
+    def parse_keys(text: str) -> List[int]:
         """
         param: text - строка с числами через пробел.
         return: list; список чисел.
@@ -434,13 +438,10 @@ class TreeApp:
             try:
                 keys.append(int(tok))
             except ValueError:
-                try:
-                    keys.append(float(tok))
-                except ValueError:
-                    raise ValueError(f"«{tok}» не является числом")
+                raise ValueError(f"«{tok}» не является целым числом")
         return keys
 
-    def build(self):
+    def build(self) -> None:
         """
         param: -
         return: None; читает ввод, строит дерево и запускает анимацию.
@@ -474,7 +475,7 @@ class TreeApp:
         self.status.config(text=f"Построено дерево из {len(keys)} элементов "
                                 f"(кадров: {len(tree.frames)}).")
 
-    def reset(self):
+    def reset(self) -> None:
         """
         param: -
         return: None; останавливает анимацию, очищает холст и поле ввода.
@@ -487,7 +488,7 @@ class TreeApp:
         self.entry.delete(0, tk.END)
         self.status.config(text="Дерево очищено. Введите числа и нажмите «Построить».")
 
-    def toggle_pause(self):
+    def toggle_pause(self) -> None:
         """
         param: -
         return: None; ставит анимацию на паузу или снимает с паузы,
@@ -503,7 +504,7 @@ class TreeApp:
             self.pause_btn.config(text="Продолжить")
 
 
-def main():
+def main() -> None:
     """
     param: -
     return: None; точка входа программы
